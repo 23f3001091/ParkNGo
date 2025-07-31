@@ -551,6 +551,43 @@ def admin_summary():
                            total_occupied=total_occupied,
                            total_revenue=total_revenue)
 
+@app.route('/user_summary')
+def user_summary():
+    if g.user is None:
+        return redirect(url_for('login'))
+
+    # Fetch all bookings by the logged-in user
+    user_bookings = Booking.query.filter_by(user_id=g.user.id).order_by(Booking.booking_date.desc()).all()
+
+    total_bookings = len(user_bookings)
+    active_bookings = sum(1 for b in user_bookings if b.status.lower() in ['occupied', 'parked'])
+    total_hours = sum(b.duration for b in user_bookings)
+    total_cost = sum(b.total_cost for b in user_bookings)
+
+    # Prepare recent bookings data (limit 10)
+    recent_bookings = []
+    for b in user_bookings[:10]:
+        slot = getattr(b, 'slot', None)
+        location = getattr(slot, 'location', None) if slot else None
+        location_name = getattr(location, 'primary_location_name', 'N/A') if location else 'N/A'
+        recent_bookings.append({
+            'id': b.id,
+            'location_name': location_name,
+            'vehicle_number': b.vehicle_number,
+            'booking_date': b.booking_date,
+            'duration': b.duration,
+            'total_cost': b.total_cost,
+            'status': b.status
+        })
+
+
+    return render_template('user_summary.html',
+                           total_bookings=total_bookings,
+                           active_bookings=active_bookings,
+                           total_hours=total_hours,
+                           total_cost=total_cost,
+                           recent_bookings=recent_bookings)
+
 
 if __name__ == '__main__':
     app.run(debug=True)
