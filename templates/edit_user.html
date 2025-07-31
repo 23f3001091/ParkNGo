@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Edit User | ParkNGo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      background: #e6f0fa;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    .container {
+      max-width: 460px;
+      margin: 60px auto;
+      background: #061d32;
+      border-radius: 16px;
+      box-shadow: 0 6px 28px #0aa6cf33;
+      padding: 32px 28px;
+      color: #e6f0fa;
+    }
+    h3 {
+      font-family: 'Orbitron', Arial, sans-serif;
+      font-weight: 800;
+      font-size: 1.6rem;
+      color: #17e9e0;
+      margin-bottom: 28px;
+      text-align: center;
+      letter-spacing: 1.1px;
+    }
+    label {
+      font-weight: 600;
+      color: #17e9e0;
+      font-family: 'Orbitron', Arial, sans-serif;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+    .form-control {
+      border-radius: 12px;
+      border: 1.8px solid #11aad3;
+      font-size: 1rem;
+      padding: 7px 12px;
+      color: #061d32;
+    }
+    .btn-submit {
+      background: #0b68c3;
+      color: white;
+      font-weight: 700;
+      border-radius: 20px;
+      padding: 8px 20px;
+      font-size: 1.1rem;
+      letter-spacing: 0.6px;
+      margin-top: 20px;
+      width: 100%;
+      transition: background-color 0.25s ease;
+    }
+    .btn-submit:hover {
+      background: #14c9da;
+      color: #061d32;
+    }
+    .alert {
+      margin-bottom: 18px;
+    }
+    .navbar {
+        background: #061d32;
+        border-bottom: 1.5px solid #11aad3;
+    }
+    .navbar-brand {
+        color: #17e9e0 !important;
+        font-family: 'Orbitron', 'Segoe UI', Arial, sans-serif;
+        font-size: 2rem;
+        letter-spacing: 1.5px;
+        font-weight: bold;
+    }
+    .logout-btn {
+        background: #0b68c3;
+        color: #fff;
+        border-radius: 24px;
+        border: none;
+        font-weight: 600;
+        padding: 7px 24px;
+        transition: background 0.2s;
+        margin-left: 12px;
+    }
+    .logout-btn:hover {
+        background: #14c9da;
+        color: #061d32;
+    }
+  </style>
+</head>
+<body>
+    <nav class="navbar px-4 py-2">
+    <a class="navbar-brand" href="{{ url_for('home') }}">ParkNGo</a>
+    <div class="ms-auto d-flex align-items-center gap-2">
+        <!-- Home Button -->
+        <a href="{{ url_for('dashboard') }}" 
+           class="btn btn-outline-info btn-sm d-flex align-items-center"
+           title="Dashboard Home" 
+           style="font-weight: 700; letter-spacing: 0.8px; border-radius: 24px; padding: 6px 20px;">
+            <i class="fa fa-home me-2"></i> Home
+        </a>
+
+        <!-- Logout Button -->
+        <form method="post" action="{{ url_for('logout') }}">
+            <button class="logout-btn" type="submit" title="Logout">
+                <i class="fa-solid fa-sign-out-alt me-1"></i> Logout
+            </button>
+        </form>
+    </div>
+    </nav>
+  <div class="container shadow-sm">
+    <h3>Edit User</h3>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div>
+      {% for category, msg in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <form method="post">
+      <div class="mb-3">
+        <label for="username">Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          class="form-control"
+          required
+          value="{{ user.username }}"
+        />
+      </div>
+      <div class="mb-3">
+        <label for="fullname">Full Name</label>
+        <input
+          type="text"
+          id="fullname"
+          name="fullname"
+          class="form-control"
+          required
+          value="{{ user.fullname }}"
+        />
+      </div>
+      <div class="mb-3">
+        <label for="email">Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          class="form-control"
+          value="{{ user.email }}"
+          required
+        />
+      </div>
+      <div class="mb-3">
+        <label for="address">Address</label>
+        <input
+          type="text"
+          id="address"
+          name="address"
+          class="form-control"
+          required
+          value="{{ user.address }}"
+        />
+      </div>
+      <div class="mb-3">
+        <label for="pincode">Pincode</label>
+        <input
+          type="text"
+          id="pincode"
+          name="pincode"
+          class="form-control"
+          required
+          value="{{ user.pincode }}"
+        />
+      </div>
+      <button type="submit" class="btn btn-submit">Update User</button>
+      <a href="{{ url_for('manage_users') }}" class="btn btn-link mt-2" style="color:#17e9e0;">Cancel</a>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

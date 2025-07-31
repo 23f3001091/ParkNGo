@@ -262,12 +262,12 @@
                     <div class="card-title">Manage Parking Lots</div>
                     <div class="card-desc">Add, update, or remove parking locations and their slots.</div>
                 </a>
-                <a href="#" class="func-card text-decoration-none">
+                <a href="{{ url_for('manage_users') }}" class="func-card text-decoration-none">
                     <span class="card-icon"><i class="fa-solid fa-users-cog"></i></span>
                     <div class="card-title">Manage Users</div>
                     <div class="card-desc">See all ParkNGo users and perform admin actions.</div>
                 </a>
-                <a href="#" class="func-card func-card-summary text-decoration-none" tabindex="0" aria-label="View parking lot revenue statistics">
+                <a href="{{ url_for('admin_summary') }}" class="func-card func-card-summary text-decoration-none" tabindex="0" aria-label="View parking lot revenue statistics">
                     <span class="card-icon"><i class="fa-solid fa-chart-column"></i></span>
                     <div class="card-title">Summary</div>
                     <div class="card-desc" style="font-size: 0.95rem; color: #0da49dc2 margin-bottom: 12px;">

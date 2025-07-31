@@ -435,6 +435,122 @@ def release_booking(booking_id):
 from datetime import datetime
 app.jinja_env.globals.update(now=lambda: datetime.utcnow())
 
+from flask import abort
+
+@app.route('/manage_users')
+def manage_users():
+    # Only allow admin users
+    if g.user is None or not g.user.is_admin:
+        return redirect(url_for('dashboard'))
+    users = User.query.filter(User.id != g.user.id).all()  # Exclude self if you want
+    return render_template('manage_users.html', users=users)
+
+@app.route('/edit_user/<int:user_id>', methods=['GET', 'POST'])
+def edit_user(user_id):
+    if g.user is None or not g.user.is_admin:
+        return redirect(url_for('dashboard'))
+    user = User.query.get_or_404(user_id)
+    if request.method == 'POST':
+        # Update user fields from form post
+        user.username = request.form.get('username')
+        user.fullname = request.form.get('fullname')
+        user.address = request.form.get('address')
+        user.pincode = request.form.get('pincode')
+        # Optional: Update email but with care (handle uniqueness)
+        user.email = request.form.get('email')
+
+        try:
+            db.session.commit()
+            flash('User updated successfully!', 'success')
+            return redirect(url_for('manage_users'))
+        except IntegrityError:
+            db.session.rollback()
+            flash('Username or email already exists!', 'danger')
+            return redirect(url_for('edit_user', user_id=user_id))
+    return render_template('edit_user.html', user=user)
+
+@app.route('/delete_user/<int:user_id>', methods=['POST'])
+def delete_user(user_id):
+    if g.user is None or not g.user.is_admin:
+        return redirect(url_for('dashboard'))
+    user = User.query.get_or_404(user_id)
+    if user.is_admin:
+        flash('Cannot delete admin user!', 'danger')
+        return redirect(url_for('manage_users'))
+    db.session.delete(user)
+    db.session.commit()
+    flash('User deleted successfully!', 'success')
+    return redirect(url_for('manage_users'))
+
+import io
+import base64
+import matplotlib.pyplot as plt
+from flask import send_file
+
+@app.route('/admin/summary')
+def admin_summary():
+    if g.user is None or not g.user.is_admin:
+        return redirect(url_for('dashboard'))
+
+    # Query parking locations and slots
+    locations = ParkingLocation.query.all()
+
+    # Aggregate total capacity and occupancy
+    total_capacity = sum(loc.capacity for loc in locations)
+    total_occupied = sum(
+        ParkingSlot.query.filter_by(location_id=loc.id, is_booked=True).count()
+        for loc in locations
+    )
+
+    # Aggregate revenue from bookings
+    total_revenue = db.session.query(db.func.sum(Booking.total_cost)).scalar() or 0
+
+    # Generate bar chart - Available vs Occupied
+    fig1, ax1 = plt.subplots(figsize=(5,3))
+    ax1.bar(['Available', 'Occupied'], [total_capacity - total_occupied, total_occupied], color=['#25df97', '#fc6b83'])
+    ax1.set_title('Available vs Occupied Spots')
+    ax1.set_ylabel('Number of Spots')
+
+    buf1 = io.BytesIO()
+    plt.savefig(buf1, format='png', bbox_inches='tight')
+    buf1.seek(0)
+    bar_chart_data = base64.b64encode(buf1.getvalue()).decode()
+    plt.close(fig1)
+
+    # Generate pie chart - revenue distribution by location
+    labels = []
+    sizes = []
+    for loc in locations:
+        revenue = sum(b.total_cost for slot in loc.slots for b in slot.bookings)
+        if revenue > 0:
+            labels.append(loc.primary_location_name)
+            sizes.append(revenue)
+
+    fig2, ax2 = plt.subplots(figsize=(5,3))
+    if sizes:
+        ax2.pie(sizes, labels=labels, autopct='%1.1f%%', startangle=90, colors=plt.cm.Paired.colors)
+        ax2.axis('equal')
+        ax2.set_title('Revenue Distribution')
+    else:
+        ax2.text(0.5, 0.5, "No revenue data", ha='center', va='center')
+        ax2.axis('off')
+
+    buf2 = io.BytesIO()
+    plt.savefig(buf2, format='png', bbox_inches='tight')
+    buf2.seek(0)
+    pie_chart_data = base64.b64encode(buf2.getvalue()).decode()
+    plt.close(fig2)
+
+    bar_chart_url = "data:image/png;base64," + bar_chart_data
+    pie_chart_url = "data:image/png;base64," + pie_chart_data
+
+    return render_template('admin_summary.html',
+                           bar_chart_url=bar_chart_url,
+                           pie_chart_url=pie_chart_url,
+                           total_capacity=total_capacity,
+                           total_occupied=total_occupied,
+                           total_revenue=total_revenue)
+
 
 if __name__ == '__main__':
     app.run(debug=True)
