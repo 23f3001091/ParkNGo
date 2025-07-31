@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Slot {{ slot.slot_number }} | ParkNGo</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            background: #e6f0fa;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .navbar {
+            background: #061d32;
+        }
+        .navbar-brand {
+            color: #17e9e0 !important;
+            font-family: 'Orbitron', Arial, sans-serif;
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+        .slot-card {
+            background: #fff;
+            border-radius: 22px;
+            box-shadow: 0 4px 32px #00b8e327;
+            max-width: 440px;
+            margin: 62px auto 0;
+            padding: 40px 32px 32px 32px;
+            text-align: center;
+        }
+        .slot-title {
+            font-family: 'Orbitron', Arial, sans-serif;
+            color: #0b68c3;
+            font-size: 2.3rem;
+            font-weight: 800;
+            margin-bottom: 0.5em;
+        }
+        .status-badge {
+            font-size: 1.08rem;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 8px 22px;
+            margin: 0 auto 18px auto;
+            display: inline-block;
+            letter-spacing: 1.1px;
+        }
+        .badge-occupied {
+            background: linear-gradient(90deg, #f85a67 60%, #e7354c 100%);
+            color: #fff;
+            border: 2px solid #f35a79;
+        }
+        .badge-available {
+            background: linear-gradient(90deg, #25df97 60%, #00c2fe 100%);
+            color: #fff;
+            border: 2px solid #18b596;
+        }
+        .slot-actions {
+            margin: 32px 0 18px 0;
+        }
+        .btn-main {
+            background: #0b68c3;
+            color: #fff;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 11px 36px;
+            border: none;
+            transition: background 0.2s;
+        }
+        .btn-main:hover {
+            background: #14c9da;
+            color: #061d32;
+        }
+        .btn-secondary[disabled] {
+            background: #979797;
+            border: none;
+        }
+        .meta-list {
+            text-align: left;
+            margin: 18px 0 0 0;
+            padding: 0;
+            list-style: none;
+        }
+        .meta-list li {
+            color: #247ca6;
+            font-size: 1.02rem;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 15px;
+            color: #0b68c3;
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.18s;
+            font-size: 1.05rem;
+        }
+        .back-link:hover { color: #14c9da; text-decoration: underline; }
+        @media (max-width:600px) {
+            .slot-card {padding: 18px 7vw;}
+            .slot-title {font-size: 1.4rem;}
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar px-4 py-2">
+        <a class="navbar-brand" href="{{ url_for('home') }}">ParkNGo</a>
+    </nav>
+    <div class="slot-card">
+        <div class="slot-title">Parking Slot #{{ slot.slot_number }}</div>
+
+        <span class="status-badge {% if slot.is_booked %}badge-occupied{% else %}badge-available{% endif %}">
+            {{ "Occupied" if slot.is_booked else "Available" }}
+        </span>
+
+        <ul class="meta-list">
+            <li><b>Slot ID:</b> {{ slot.id }}</li>
+            <li><b>Location ID:</b> {{ slot.location_id }}</li>
+            <li><b>Booked by User:</b> {{ slot.user_id if slot.is_booked else "—" }}</li>
+            <!-- Add other details if needed -->
+        </ul>
+
+        <div class="slot-actions">
+            <form method="post" action="{{ url_for('delete_parking_slot', slot_id=slot.id) }}" style="display:inline">
+                {% if not slot.is_booked %}
+                    <button type="submit" class="btn btn-danger btn-main">Delete Slot</button>
+                {% else %}
+                    <button type="button" class="btn btn-secondary btn-main" disabled>Cannot delete (Occupied)</button>
+                {% endif %}
+            </form>
+        </div>
+
+        <a href="{{ url_for('manage_parking_locations') }}" class="back-link"><i class="fa fa-arrow-left me-1"></i>Back to Locations</a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Font Awesome for back icon -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/js/all.min.js"></script>
+</body>
+</html>

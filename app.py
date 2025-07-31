@@ -1,4 +1,4 @@
-from flask import Flask, render_template,request, redirect, url_for
+from flask import Flask, render_template,request, redirect, url_for, session
 from sqlalchemy.exc import IntegrityError
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
@@ -96,7 +96,7 @@ with app.app_context():
 
 @app.route('/')
 def home():
-    return render_template('dashboard.html')
+    return render_template('home.html')
 
 @app.route('/login.html', methods=['GET', 'POST'])
 def login():
@@ -106,15 +106,13 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
         user = User.query.filter_by(username=username).first()
-        if user:
-            if check_password_hash(user.password, password):
-                return render_template('dashboard.html', user=user)
-            else:
-                print('password is incorrect')
-                return render_template('login.html', error='Invalid credentials')
+        if user and check_password_hash(user.password, password):
+            session.clear()
+            session['user_id'] = user.id  # save logged in user
+            return redirect(url_for('dashboard'))
         else:
-            print('user not found')
-            return redirect('/register.html')
+            error = 'Invalid credentials' if user else 'User not found'
+            return render_template('login.html', error=error)
 
 @app.route('/register.html', methods=['GET', 'POST'])
 def signup():
@@ -150,6 +148,293 @@ def signup():
             db.session.rollback()
             return render_template('register.html', error='A user with that username or email already exists')
         
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()  # handle logout
+    return redirect(url_for('home'))
+
+
+from flask import g
+
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get('user_id')
+    if user_id is None:
+        g.user = None
+    else:
+        g.user = User.query.get(user_id)
+
+@app.route('/dashboard')
+def dashboard():
+    if g.user is None:
+        return redirect(url_for('login'))
+    return render_template('dashboard.html', user=g.user)
+
+
+
+from flask import request, redirect, url_for, flash
+
+# Route to display parking locations (list page)
+@app.route('/parking')
+def manage_parking_locations():
+    query = request.args.get('q', '')
+    if query:
+        search = f"%{query}%"
+        locations = ParkingLocation.query.filter(
+            db.or_(
+                ParkingLocation.primary_location_name.ilike(search),
+                ParkingLocation.address.ilike(search),
+                ParkingLocation.pincode.ilike(search)
+            )
+        ).all()
+    else:
+        locations = ParkingLocation.query.all()
+    return render_template('parking.html', locations=locations)
+
+
+# Route to show Add Location form and handle submission
+@app.route('/add_parking_location', methods=['GET', 'POST'])
+def add_parking_location():
+    if request.method == 'POST':
+        name = request.form.get('primary_location_name')
+        address = request.form.get('address')
+        pincode = request.form.get('pincode')
+        capacity = request.form.get('capacity')
+        price = request.form.get('price')
+
+        if not (name and address and pincode and capacity and price):
+            flash('Please fill out all fields', 'danger')
+            return redirect(url_for('add_parking_location'))
+
+        try:
+            capacity = int(capacity)
+            price = float(price)
+        except ValueError:
+            flash('Capacity must be integer and price must be numeric', 'danger')
+            return redirect(url_for('add_parking_location'))
+
+        new_location = ParkingLocation(
+            primary_location_name=name,
+            address=address,
+            pincode=pincode,
+            capacity=capacity,
+            price=price
+        )
+        db.session.add(new_location)
+        db.session.commit()
+
+        slot_list = []
+        for slot_num in range(1, int(capacity) + 1):
+            slot = ParkingSlot(
+                location_id=new_location.id,
+                slot_number=str(slot_num),  # slot numbers as strings like '1', '2', ...
+                is_booked=False,
+                user_id=None
+            )
+            slot_list.append(slot)
+
+        db.session.bulk_save_objects(slot_list)  # Efficient bulk insert
+        db.session.commit()
+
+        flash('New parking location added successfully!', 'success')
+        return redirect(url_for('manage_parking_locations'))
+    else:
+        return render_template('add_parking_location.html')
+
+
+# Route to show Edit Location form and handle update
+@app.route('/edit_parking_location/<int:location_id>', methods=['GET', 'POST'])
+def edit_parking_location(location_id):
+    location = ParkingLocation.query.get_or_404(location_id)
+
+    if request.method == 'POST':
+        location.primary_location_name = request.form.get('primary_location_name')
+        location.address = request.form.get('address')
+        location.pincode = request.form.get('pincode')
+
+        capacity = request.form.get('capacity')
+        price = request.form.get('price')
+
+        if not (location.primary_location_name and location.address and location.pincode and capacity and price):
+            flash('Please fill out all fields', 'danger')
+            return redirect(url_for('edit_parking_location', location_id=location_id))
+
+        try:
+            location.capacity = int(capacity)
+            location.price = float(price)
+        except ValueError:
+            flash('Capacity must be integer and price must be numeric', 'danger')
+            return redirect(url_for('edit_parking_location', location_id=location_id))
+
+        db.session.commit()
+        flash('Parking location updated successfully!', 'success')
+        return redirect(url_for('manage_parking_locations'))
+    else:
+        return render_template('edit_parking_location.html', location=location)
+
+
+# Route to handle delete location (GET or POST)
+@app.route('/delete_parking_location/<int:location_id>', methods=['POST','GET'])
+def delete_parking_location(location_id):
+    location = ParkingLocation.query.get_or_404(location_id)
+    db.session.delete(location)
+    db.session.commit()
+    flash('Parking location deleted successfully!', 'success')
+    return redirect(url_for('manage_parking_locations'))
+
+@app.route('/slot/<int:slot_id>')
+def view_parking_slot(slot_id):
+    slot = ParkingSlot.query.get_or_404(slot_id)
+    return render_template('view_parking_slot.html', slot=slot)
+
+@app.route('/delete_parking_slot/<int:slot_id>', methods=['POST'])
+def delete_parking_slot(slot_id):
+    slot = ParkingSlot.query.get_or_404(slot_id)
+    if slot.is_booked:
+        flash("Can't delete: Slot is occupied.", "danger")
+        return redirect(url_for('view_parking_slot', slot_id=slot_id))
+    db.session.delete(slot)
+    db.session.commit()
+    flash("Slot deleted successfully.", "success")
+    # You might want to redirect back to the lot's page or parking listing
+    return redirect(url_for('manage_parking_locations'))
+
+
+@app.route('/my_bookings')
+def my_bookings():
+    if g.user is None or g.user.is_admin:
+        return redirect(url_for('dashboard'))
+    # Fetch most recent bookings (limit to 10 for display)
+    recent_bookings = (
+        Booking.query
+        .filter_by(user_id=g.user.id)
+        .order_by(Booking.booking_date.desc())
+        .limit(10)
+        .all()
+    )
+    # Fetch location names for each booking
+    booking_data = []
+    for booking in recent_bookings:
+        location_name = booking.slot.location.primary_location_name if booking.slot and booking.slot.location else 'N/A'
+        booking_data.append({
+            "id": booking.id,
+            "location": location_name,
+            "vehicle_no": booking.vehicle_number,
+            "timestamp": booking.booking_date.strftime("%Y-%m-%d %H:%M"),
+            "status": booking.status
+        })
+    return render_template('my_bookings.html', bookings=booking_data)
+
+
+@app.route('/book_parking', methods=['GET', 'POST'])
+def book_parking():
+    if g.user is None or g.user.is_admin:
+        return redirect(url_for('dashboard'))
+
+    searchby = request.args.get('searchby', 'location_name')
+    query = request.args.get('q', '').strip()
+    
+    # Build the query
+    q_filter = []
+    if query:
+        like_query = f"%{query}%"
+        if searchby == 'location_name':
+            q_filter.append(ParkingLocation.primary_location_name.ilike(like_query))
+        elif searchby == 'pincode':
+            q_filter.append(ParkingLocation.pincode.ilike(like_query))
+    locations = ParkingLocation.query
+    if q_filter:
+        locations = locations.filter(db.or_(*q_filter))
+    locations = locations.all()
+
+    # For each location, show how many slots are available
+    display_lots = []
+    for lot in locations:
+        total = lot.capacity
+        booked = ParkingSlot.query.filter_by(location_id=lot.id, is_booked=True).count()
+        available = total - booked
+        display_lots.append({
+            "id": lot.id,
+            "name": lot.primary_location_name,
+            "address": lot.address,
+            "pincode": lot.pincode,
+            "available": available,
+            "price": lot.price
+        })
+
+    return render_template('book_parking.html', lots=display_lots, searchby=searchby, query=query)
+
+@app.route('/book_slot/<int:location_id>', methods=['POST'])
+def book_slot(location_id):
+    if g.user is None or g.user.is_admin:
+        return redirect(url_for('dashboard'))
+    # Find a free slot
+    slot = ParkingSlot.query.filter_by(location_id=location_id, is_booked=False).first()
+    if not slot:
+        flash("No available slots at this location!", "danger")
+        return redirect(url_for('book_parking'))
+    # Book it for 1 hour (could add a form for duration)
+    vehicle_number = request.form.get('vehicle_number')
+    duration = int(request.form.get('duration', 1))
+    slot.is_booked = True
+    slot.user_id = g.user.id
+    booking = Booking(
+        vehicle_number=vehicle_number,
+        user_id=g.user.id,
+        slot_id=slot.id,
+        duration=duration,
+        total_cost=slot.location.price * duration,
+        status='Occupied'
+    )
+    db.session.add(booking)
+    db.session.commit()
+    flash("Parking slot booked successfully!", "success")
+    return redirect(url_for('my_bookings'))
+
+
+@app.route('/release_booking/<int:booking_id>', methods=['GET', 'POST'])
+def release_booking(booking_id):
+    if g.user is None or g.user.is_admin:
+        return redirect(url_for('dashboard'))
+    booking = Booking.query.filter_by(id=booking_id, user_id=g.user.id).first_or_404()
+    slot = ParkingSlot.query.get(booking.slot_id)
+    lot = ParkingLocation.query.get(slot.location_id)
+
+    # Only allow if it's currently active
+    if booking.status not in ['Occupied', 'Parked']:
+        flash('This booking is already released.', 'info')
+        return redirect(url_for('my_bookings'))
+
+    if request.method == 'POST':
+        releasing_time = datetime.utcnow()
+        hours = (releasing_time - booking.booking_date).total_seconds() / 3600.0
+        booking.duration = max(1, round(hours))
+        booking.total_cost = lot.price * booking.duration
+        booking.status = 'Parked Out'
+        db.session.commit()
+        slot.is_booked = False
+        slot.user_id = None
+        db.session.commit()
+        flash('Parking spot released successfully!', 'success')
+        return redirect(url_for('my_bookings'))
+
+    # Fix: pass 'form'
+    prefill = {
+        "spot_id": slot.id,
+        "vehicle_number": booking.vehicle_number if booking else "",
+        "parking_time": booking.booking_date.strftime('%Y-%m-%d %H:%M') if booking else "",
+        "releasing_time": datetime.utcnow().strftime('%Y-%m-%d %H:%M'),
+        "total_cost": "",  # You may want to calculate/suggest cost here
+        "location": lot.primary_location_name if lot else "",
+    }
+    return render_template('release_spot_form.html', form=prefill)
+
+
+
+# In your app.py or main file after app creation:
+from datetime import datetime
+app.jinja_env.globals.update(now=lambda: datetime.utcnow())
+
 
 if __name__ == '__main__':
     app.run(debug=True)

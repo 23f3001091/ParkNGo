@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Recent Parking History | ParkNGo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            background: #e6f0fa;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .custom-table-card {
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 6px 24px #0aa6cf20;
+            padding: 30px 28px 24px 28px;
+            margin: 32px auto;
+            max-width: 900px;
+        }
+        .recent-history-title {
+            font-family: 'Orbitron', Arial, sans-serif;
+            font-size: 1.45rem;
+            color: #055ee0;
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: 0.5px;
+        }
+        .table th {
+            font-family: 'Orbitron', Arial, sans-serif;
+            color: #17e9e0;
+            font-size: 1.05rem;
+        }
+        .table td {
+            vertical-align: middle;
+            font-size: 1.01rem;
+        }
+        .badge-release {
+            background: #f35a79;
+            color: #fff;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 6px 18px;
+            font-size: 0.96rem;
+        }
+        .badge-parked {
+            background: #61f0a5;
+            color: #257f43;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 6px 18px;
+            font-size: 0.96rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar px-4 py-2" style="background: #061d32; border-bottom: 1.5px solid #11aad3;">
+        <a class="navbar-brand" href="#" style="color: #17e9e0; font-family: 'Orbitron'; font-size: 2rem;">ParkNGo</a>
+        <!-- Home Button -->
+        <a href="{{ url_for('dashboard') }}" 
+           class="btn btn-outline-info btn-sm d-flex align-items-center"
+           title="Dashboard Home" 
+           style="font-weight: 700; letter-spacing: 0.8px; border-radius: 24px; padding: 6px 20px;">
+            <i class="fa fa-home me-2"></i> Home
+        </a>
+    </nav>
+
+    <div class="custom-table-card shadow-sm">
+        <div class="recent-history-title mb-4">
+            <i class="fa-solid fa-clock-rotate-left me-2"></i>Recent Parking History
+        </div>
+        {% if bookings %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Location</th>
+                    <th>Vehicle No</th>
+                    <th>Date &amp; Time</th>
+                    <th class="text-center">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td>{{ b.id }}</td>
+                    <td>{{ b.location }}</td>
+                    <td>{{ b.vehicle_no }}</td>
+                    <td>{{ b.timestamp }}</td>
+                    <td class="text-center">
+                        {% if b.status.lower() in ['occupied', 'parked'] %}
+                            <a href="{{ url_for('release_booking', booking_id=b.id) }}" 
+                            class="btn btn-sm btn-danger"
+                            style="border-radius: 9px; font-weight: 600; min-width:85px;">
+                                <i class="fa fa-unlock me-1"></i> Release
+                            </a>
+                        {% elif b.status.lower() in ['parked out', 'released', 'release'] %}
+                            <span class="badge badge-parked" 
+                                style="font-size:0.96rem;padding:6px 16px;border-radius:8px;">
+                                Parked Out
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary" 
+                                style="font-size:0.96rem;padding:6px 16px;">{{ b.status|title }}</span>
+                        {% endif %}
+                    </td>
+
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">No recent parking history found!</div>
+        {% endif %}
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

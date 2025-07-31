@@ -2,16 +2,282 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+    <title>Dashboard | ParkNGo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap and Google Font for theme -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: #e6f0fa;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .navbar {
+            background: #061d32;
+            border-bottom: 1.5px solid #11aad3;
+        }
+        .navbar-brand {
+            color: #17e9e0 !important;
+            font-family: 'Orbitron', 'Segoe UI', Arial, sans-serif;
+            font-size: 2rem;
+            letter-spacing: 1.5px;
+            font-weight: bold;
+        }
+        .logout-btn {
+            background: #0b68c3;
+            color: #fff;
+            border-radius: 24px;
+            border: none;
+            font-weight: 600;
+            padding: 7px 24px;
+            transition: background 0.2s;
+            margin-left: 12px;
+        }
+        .logout-btn:hover {
+            background: #14c9da;
+            color: #061d32;
+        }
+        .dashboard-container {
+            max-width: 790px;
+            margin: 42px auto;
+            padding: 0 12px;
+        }
+        .user-card {
+            background: #061d32;
+            color: #f7fafc;
+            border-radius: 16px;
+            box-shadow: 0 6px 28px #0aa6cf33;
+            padding: 38px 32px 28px 32px;
+            margin-bottom: 44px;
+            position: relative;
+        }
+        .heading-main {
+            font-family: 'Orbitron', 'Segoe UI', Arial, sans-serif;
+            color: #17e9e0;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+        .admin-badge {
+            font-size: 1rem;
+            background: #f35a79;
+            color: #fff;
+            padding: 3.5px 13px;
+            border-radius: 18px;
+            margin-left: 10px;
+            font-family: 'Orbitron', 'Segoe UI', Arial, sans-serif;
+            letter-spacing: 1.2px;
+        }
+        .welcome-blurb {
+            color: #22d6edc5;
+            font-weight: 600;
+            margin-top: 6px;
+            font-size: 1.1rem;
+        }
+        .user-info {
+            margin-top: 22px;
+            color: #e6f0fa;
+            font-size: 1.05rem;
+        }
+        .user-info .row {
+            margin-bottom: 3px;
+        }
+        /* Card link styles */
+        .link-cards-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 26px;
+            justify-content: center;
+        }
+        .func-card {
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 2px 16px #96e9f652;
+            min-width: 215px;
+            max-width: 260px;
+            width: 100%;
+            padding: 30px 23px 25px 23px;
+            text-align: left;
+            cursor: pointer;
+            border: 2px solid #a4e3ff00;
+            transition: box-shadow 0.18s, border-color 0.16s;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .func-card:hover {
+            box-shadow: 0 6px 32px #38e1f544, 0 0 0 2.5px #17e9e0;
+            border-color: #17e9e0cc;
+            text-decoration: none;
+        }
+        .func-card .card-icon {
+            font-size: 2.1rem;
+            color: #16b6ff;
+            margin-bottom: 10px;
+        }
+        .func-card .card-title {
+            font-size: 1.12rem;
+            font-weight: bold;
+            color: #055ee0;
+            margin-bottom: 4px;
+            font-family: 'Orbitron', Arial, sans-serif;
+        }
+        .func-card .card-desc {
+            color: #0da49dc2;
+            font-size: 0.99rem;
+            line-height: 1.3;
+            margin-bottom: 0;
+        }
+        /* Summary card - bigger with chart */
+        .func-card-summary {
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 2px 16px #96e9f652;
+            min-width: 215px;
+            max-width: 260px;
+            width: 100%;
+            padding: 30px 23px 25px 23px;
+            text-align: left;
+            cursor: pointer;
+            border: 2px solid #a4e3ff00;
+            transition: box-shadow 0.18s, border-color 0.16s;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .func-card-summary .card-icon {
+            font-size: 2.1rem;
+            color: #16b6ff;
+            margin-bottom: 10px;
+        }
+
+        .func-card-summary .card-title {
+            font-size: 1.12rem;
+            font-weight: bold;
+            color: #055ee0;
+            margin-bottom: 4px;
+            font-family: 'Orbitron', Arial, sans-serif;
+        }
+
+        .func-card-summary .card-desc {
+            color: #0da49dc2;
+            font-size: 0.99rem;
+            line-height: 1.3;
+            margin-bottom: 0;
+        }
+
+        .func-card-summary:hover {
+            box-shadow: 0 6px 32px #38e1f544, 0 0 0 2.5px #17e9e0;
+            border-color: #17e9e0cc;
+            text-decoration: none;
+        }
+
+        /* Responsive adjustments if needed */
+        @media (max-width: 991px) {
+            .func-card-summary {
+                max-width: 43%;
+                min-width: auto;
+                margin-bottom: 28px;
+            }
+        }
+        @media (max-width: 991px) {
+            .link-cards-row {
+                flex-direction: column;
+                align-items: center;
+                gap: 18px;
+            }
+            .dashboard-container {
+                margin-top: 23px;
+            }
+            .user-card {
+                padding: 30px 10px 23px 10px;
+            }
+        }
+    </style>
+    <!-- Include Font Awesome for icons (CDN) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 </head>
 <body>
-    <h1>Dashboard</h1>
-    <p>Welcome to your dashboard!</p>
-    <a href="/login.html", class="btn btn-primary", role="button">Login</a>
+    <nav class="navbar px-4 py-2">
+        <a class="navbar-brand" href="#">ParkNGo</a>
+        <form class="ms-auto" method="post" action="{{ url_for('logout') }}">
+            <button class="logout-btn" type="submit">
+                <i class="fa-solid fa-sign-out-alt me-1"></i> Logout
+            </button>
+        </form>
+    </nav>
+    <div class="dashboard-container">
+        <!-- TOP USER CARD -->
+        <div class="user-card">
+            <div class="d-flex align-items-center mb-2">
+                <span class="heading-main">
+                    Welcome, {{ user.fullname }}!
+                </span>
+                {% if user.is_admin %}
+                <span class="admin-badge">ADMIN</span>
+                {% endif %}
+            </div>
+            {% if user.is_admin %}
+                <div class="welcome-blurb">
+                    This is your admin dashboard. Manage parking locations, oversee users, and keep everything running smoothly!
+                </div>
+            {% else %}
+                <div class="welcome-blurb">
+                    Here’s your personal dashboard. Book parking slots, manage your bookings, and enjoy stress-free parking!
+                </div>
+            {% endif %}
+            <div class="user-info row mt-3">
+                <div class="col-md-6 mb-2"><strong>Username:</strong> {{ user.username }}</div>
+                <div class="col-md-6 mb-2"><strong>Email:</strong> {{ user.email }}</div>
+                <div class="col-md-6 mb-2"><strong>Address:</strong> {{ user.address }}</div>
+                <div class="col-md-6 mb-2"><strong>Pincode:</strong> {{ user.pincode }}</div>
+            </div>
+        </div>
 
-    <scsrcript ="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q" crossorigin="anonymous"></script>
-
+        <!-- CARDS SECTION -->
+        <div class="link-cards-row mt-2">
+            {% if not user.is_admin %}
+                <a href="{{ url_for('my_bookings') }}" class="func-card text-decoration-none">
+                    <span class="card-icon"><i class="fa-solid fa-list-check"></i></span>
+                    <div class="card-title">View Bookings</div>
+                    <div class="card-desc">Access all your active and past parking bookings easily.</div>
+                </a>
+                <a href="{{ url_for('book_parking') }}" class="func-card text-decoration-none">
+                    <span class="card-icon"><i class="fa-solid fa-car"></i></span>
+                    <div class="card-title">Book a Parking Slot</div>
+                    <div class="card-desc">Reserve a parking spot at your preferred location in seconds!</div>
+                </a>
+                <a href="#" class="func-card func-card-summary text-decoration-none" tabindex="0" aria-label="View parking lot revenue statistics">
+                    <span class="card-icon"><i class="fa-solid fa-chart-column"></i></span>
+                    <div class="card-title">Summary</div>
+                    <div class="card-desc" style="font-size: 0.95rem; color: #0da49dc2 margin-bottom: 12px;">
+                        Summary of already booked parking spots
+                    </div>
+                </a>
+            {% else %}
+                <a href="{{ url_for('manage_parking_locations') }}" class="func-card text-decoration-none">
+                    <span class="card-icon"><i class="fa-solid fa-map-location-dot"></i></span>
+                    <div class="card-title">Manage Parking Lots</div>
+                    <div class="card-desc">Add, update, or remove parking locations and their slots.</div>
+                </a>
+                <a href="#" class="func-card text-decoration-none">
+                    <span class="card-icon"><i class="fa-solid fa-users-cog"></i></span>
+                    <div class="card-title">Manage Users</div>
+                    <div class="card-desc">See all ParkNGo users and perform admin actions.</div>
+                </a>
+                <a href="#" class="func-card func-card-summary text-decoration-none" tabindex="0" aria-label="View parking lot revenue statistics">
+                    <span class="card-icon"><i class="fa-solid fa-chart-column"></i></span>
+                    <div class="card-title">Summary</div>
+                    <div class="card-desc" style="font-size: 0.95rem; color: #0da49dc2 margin-bottom: 12px;">
+                        Statistics of parking lot revenue and bookings.
+                    </div>
+                    
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

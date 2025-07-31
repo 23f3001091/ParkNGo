@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Book Parking Slot | ParkNGo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body { background: #e6f0fa; font-family: 'Segoe UI', Arial, sans-serif; }
+        .main-panel {
+            max-width: 850px; margin: 35px auto 0 auto; background: #fff;
+            border-radius: 16px; box-shadow: 0 6px 24px #0aa6cf25; padding: 32px 30px;
+        }
+        .heading {
+            color: #055ee0;
+            font-family: 'Orbitron', Arial, sans-serif;
+            font-weight: 800;
+            font-size: 1.38rem;
+            margin-bottom: 24px;
+            letter-spacing: 0.5px;
+        }
+        .form-inline-search {
+            display: flex; gap: 8px; margin-bottom: 32px; align-items: center;
+        }
+        .dropdown-searchby {
+            border-radius: 12px; background: #f4fcff; border: 1px solid #99deef;
+            padding: 6px 11px; font-size: 1rem; color: #055ee0;
+        }
+        .lots-table th { color: #17e9e0; font-family: 'Orbitron'; font-size: 1rem; }
+        .lots-table td { font-size: 1.04rem; }
+        .book-btn {
+            background: #0b68c3;
+            color: #fff; border-radius: 12px;
+            border: none; padding: 4px 22px; font-weight: 600;
+            transition: background 0.2s;
+        }
+        .book-btn:hover { background: #14c9da; color: #061d32; }
+        .text-success { font-weight: bold;}
+    </style>
+</head>
+<body>
+<nav class="navbar px-4 py-2" style="background: #061d32; border-bottom: 1.5px solid #11aad3;">
+    <a class="navbar-brand" href="{{ url_for('dashboard') }}" style="color: #17e9e0; font-family: 'Orbitron'; font-size: 2rem;">ParkNGo</a>
+    <!-- Home Button -->
+     <a href="{{ url_for('dashboard') }}" 
+        class="btn btn-outline-info btn-sm d-flex align-items-center"
+        title="Dashboard Home" 
+        style="font-weight: 700; letter-spacing: 0.8px; border-radius: 24px; padding: 6px 20px;">
+        <i class="fa fa-home me-2"></i> Home
+    </a>
+</nav>
+<div class="main-panel shadow-sm">
+
+    <div class="heading"><i class="fa fa-car me-2"></i>Book a Parking Slot</div>
+
+    <!-- Search row -->
+    <form class="form-inline-search" method="get" action="{{ url_for('book_parking') }}">
+        <select name="searchby" class="dropdown-searchby">
+            <option value="location_name" {% if searchby == 'location_name' %}selected{% endif %}>Location Name</option>
+            <option value="pincode" {% if searchby == 'pincode' %}selected{% endif %}>Pin Code</option>
+        </select>
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search...">
+        <button type="submit" class="btn btn-info" style="border-radius: 10px;">Search</button>
+    </form>
+
+    <!-- Parking lots table -->
+    {% if lots %}
+    <div class="table-responsive">
+        <table class="table lots-table table-hover align-middle">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Location</th>
+                <th>Address</th>
+                <th>Pincode</th>
+                <th>Availability</th>
+                <th>Price/hr (₹)</th>
+                <th class="text-center">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for lot in lots %}
+            <tr>
+                <td>{{ lot.id }}</td>
+                <td>{{ lot.name }}</td>
+                <td>{{ lot.address }}</td>
+                <td>{{ lot.pincode }}</td>
+                <td class="{{ 'text-success' if lot.available > 0 else 'text-danger' }}">{{ lot.available }}</td>
+                <td>{{ lot.price }}</td>
+                <td class="text-center">
+                    {% if lot.available > 0 %}
+                    <button
+                        type="button"
+                        class="book-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#bookingModal"
+                        data-slot-id="{{ lot.slot_id }}"
+                        data-lot-id="{{ lot.id }}"
+                        data-spot-number="{{ lot.slot_number }}"
+                    >Book</button>
+                    {% else %}
+                    <span class="badge bg-danger">Full</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info mt-4">No parking lots found for your search!</div>
+    {% endif %}
+</div>
+<!-- Modal for Booking a Slot -->
+<div class="modal fade" id="bookingModal" tabindex="-1" aria-labelledby="bookingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" id="bookingForm">
+      <div class="modal-content" style="border-radius: 16px;">
+        <div class="modal-header">
+          <h5 class="modal-title" id="bookingModalLabel">
+            <i class="fa-solid fa-car me-1"></i> Book the parking spot
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" style="padding-bottom: 8px;">
+          <div class="mb-2">
+            <label class="form-label mb-1">Spot ID:</label>
+            <input type="text" class="form-control" name="spot_id" id="modalSpotID" readonly>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1">Lot ID:</label>
+            <input type="text" class="form-control" name="lot_id" id="modalLotID" readonly>
+          </div>
+          <div class="mb-2">
+            <label class="form-label mb-1">User ID:</label>
+            <input type="text" class="form-control" name="user_id" id="modalUserID" readonly value="{{ g.user.id }}">
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Vehicle Number:</label>
+            <input type="text" class="form-control" name="vehicle_number" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Duration (hours):</label>
+            <select class="form-select" name="duration" required>
+              <option value="1">1 hr</option>
+              <option value="2">2 hr</option>
+              <option value="3">3 hr</option>
+              <option value="4">4 hr</option>
+            </select>
+          </div>
+          <!-- You can add more fields as needed -->
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-info" style="border-radius:10px;">Reserve</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius:10px;">Cancel</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const bookingModal = document.getElementById('bookingModal');
+    bookingModal.addEventListener('show.bs.modal', function (event) {
+        let button = event.relatedTarget;
+        document.getElementById('modalSpotID').value = button.getAttribute('data-slot-id') || '';
+        document.getElementById('modalLotID').value = button.getAttribute('data-lot-id') || '';
+        // User ID already prefilled server-side
+        // Set action of the form
+        document.getElementById('bookingForm').action = '/book_slot/' + button.getAttribute('data-slot-id');
+    });
+});
+</script>
+
+
+</body>
+</html>
